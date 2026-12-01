@@ -1,1 +1,10 @@
 # Changelog
+
+## [0.2.0](https://github.com/alrayyes/vale/compare/0.1.0...0.2.0) (2026-12-01)
+
+
+### Features
+
+* publish vale with the google and proselint styles baked in ([#3](https://github.com/alrayyes/vale/issues/3)) ([5da4111](https://github.com/alrayyes/vale/commit/5da41110beaa6b03734183b41aa0d53930c8e743)), closes [#1](https://github.com/alrayyes/vale/issues/1)
+
+## Changelog
