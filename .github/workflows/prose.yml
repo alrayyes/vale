@@ -16,11 +16,7 @@ on:
     paths:
       - "**/*.md"
       - .vale.ini
-      - scripts/lint-prose.sh
-      - scripts/check-vale-pins.sh
-      - scripts/test-check-vale-pins.sh
-      - scripts/sync-vale-styles.sh
-      - scripts/test-sync-vale-styles.sh
+      - Dockerfile
       - .ltex.json
       - styles/**
       - scripts/lint-*.sh
@@ -30,11 +26,7 @@ on:
     paths:
       - "**/*.md"
       - .vale.ini
-      - scripts/lint-prose.sh
-      - scripts/check-vale-pins.sh
-      - scripts/test-check-vale-pins.sh
-      - scripts/sync-vale-styles.sh
-      - scripts/test-sync-vale-styles.sh
+      - Dockerfile
       - .ltex.json
       - styles/**
       - scripts/lint-*.sh
@@ -49,12 +41,10 @@ concurrency:
   group: prose-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Pinned like everything else. Vale's style packages are versioned separately
-  # and fetched by `vale sync`.
-  VALE_VERSION: 3.17.1
-  # ltex-ls-plus is pinned inside scripts/lint-mechanics.sh instead, so the hook
-  # and this workflow cannot install different versions of it.
+# Vale comes from this repository's own image, so its version and styles are
+# pinned in the Dockerfile. ltex-ls-plus is pinned inside
+# scripts/lint-mechanics.sh, so the hook and this workflow cannot install
+# different versions of it.
 
 jobs:
   # Grammar, spelling, the phonetic article. These have a right answer, so this
@@ -80,25 +70,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check the Vale packages are pinned
-        run: ./scripts/test-check-vale-pins.sh && shellcheck scripts/check-vale-pins.sh scripts/test-check-vale-pins.sh
-
-      - name: Check the Vale styles follow the pins
-        run: ./scripts/test-sync-vale-styles.sh && shellcheck scripts/sync-vale-styles.sh scripts/test-sync-vale-styles.sh
-
-      # From the release tarball rather than `go install`: form-handler builds
-      # Vale with the Go toolchain it already has for its own source, and this
-      # repository has no Go in it to borrow.
-      - name: Install Vale
-        run: |
-          set -eu
-          url="https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
-          curl -fsSL "$url" | sudo tar -xz -C /usr/local/bin vale
-          vale --version
-
       - name: Vale
         # The same script the pre-push hook runs, so the two cannot check
-        # different files or disagree about what is worth failing on.
+        # different files or disagree about what is worth failing on. It builds
+        # the image and lints with it, so no style is downloaded here.
         env:
           VALE_REPORT: vale.txt
         run: ./scripts/lint-prose.sh

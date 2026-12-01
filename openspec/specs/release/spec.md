@@ -1,7 +1,7 @@
 # release Specification
 
 ## Purpose
-TBD - created by archiving change release-only-logic-changes. Update Purpose after archive.
+Which changes cut a release, and what a release may publish.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ TBD - created by archiving change release-only-logic-changes. Update Purpose aft
 A change SHALL cut a release only when it changes what the image ships. Logic
 paths are the `Dockerfile` and `.dockerignore`, plus any file the `Dockerfile`
 copies in. Prose, tests, CI and hook config, linter config, `styles/`,
-`scripts/`, `openspec/` and `.claude/` are not logic paths.
+`scripts/`, `tests/`, `openspec/` and `.claude/` are not logic paths.
 
 #### Scenario: Docs-only fix is refused
 
@@ -37,5 +37,14 @@ copies in. Prose, tests, CI and hook config, linter config, `styles/`,
 #### Scenario: Tooling directories never release
 
 - **WHEN** a commit touches only `.github/`, `.claude/`, `openspec/`,
-  `scripts/` or `styles/`
+  `scripts/`, `styles/` or `tests/`
 - **THEN** release-please skips it, whatever its type
+
+### Requirement: The smoke test gates publishing
+
+The release job SHALL push only the image the smoke test passed.
+
+#### Scenario: Smoke test fails
+
+- **WHEN** the smoke test fails in the release job
+- **THEN** nothing is pushed to the registry

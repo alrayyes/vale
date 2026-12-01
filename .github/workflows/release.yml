@@ -60,7 +60,9 @@ jobs:
           # the tag is what makes this reproducible if main moves mid-run.
           ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The smoke test gates the publish: a red one stops the job here, before
+      # anything reaches the registry.
+      - uses: ./.github/actions/build-and-smoke
 
       # GITHUB_TOKEN, not a minted secret: it needs only the packages: write above.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -69,18 +71,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - id: push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: true
-          pull: true
-          # The version, and `latest` for consumers that track the tip. A
-          # careful consumer pins the digest too, so `latest` there is a name
-          # for the digest rather than a floating reference.
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ needs.release-please.outputs.tag_name }}
-            ghcr.io/${{ github.repository }}:latest
+      # Pushes the very image the smoke test passed. A second build could differ,
+      # since Alpine package versions are unpinned. A careful consumer pins the
+      # digest, so `latest` is only a convenience.
+      - name: Push the tested image
+        id: push
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          VERSION: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          for tag in "$VERSION" latest; do
+            docker tag vale:ci "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+          digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' vale:ci |
+            sed -n "s|^$IMAGE@||p")
+          [ -n "$digest" ]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       # Says, verifiably, that this digest came out of this workflow at this commit.
       # `docker buildx imagetools inspect` will not tell you that; a consumer can

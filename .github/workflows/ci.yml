@@ -33,13 +33,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run lint:pkg
-      # The release-type check's own cases; shellcheck ships on the runner.
+      # The release-type check's own cases and the style bump's; shellcheck ships
+      # on the runner.
       - run: sh .ci/test-check-release-type && shellcheck .ci/*
+      - run: ./scripts/test-bump-styles.sh && shellcheck scripts/*.sh tests/*.sh
 
-  # Fails only on advisories this change adds to bun.lock over its base
-  # (rules/dependencies.md). What is already on main is the scan's to track, in
-  # advisory-scan.yml, so a new advisory never turns an unrelated pull request
-  # red. The job always runs and reports, so it can be a required check; its
+  # Fails only on advisories this change adds to bun.lock over its base. What is
+  # already on main is the scan's to track, in advisory-scan.yml, so a new
+  # advisory never turns an unrelated pull request red. The job always runs and reports, so it can be a required check; its
   # steps run only when package.json or bun.lock changed, and on a push to main.
   # bun audit reads the lockfile, so neither side needs an install. Separate from
   # lint so a red job name says which one failed.

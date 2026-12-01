@@ -1,13 +1,2 @@
-.git
-.github
-.claude
-openspec
-
-node_modules
-.bun
-.bun-cache
-
-.idea
-
-styles/Google
-styles/proselint
+# Nothing from the checkout goes into the image.
+*

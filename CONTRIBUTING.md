@@ -4,7 +4,7 @@
 
 - **bun** `1.3.14`, pinned in `.bun-version`. It installs the dev dependencies
   and runs the hooks; there is no node in this repo any more.
-- **Docker**, to build the image and to run hadolint.
+- **Docker**, to build the image, test it, run Vale from it and run hadolint.
 - **gitleaks**, which the hooks run to scan for secrets. Install it from your
   package manager; CI uses the image pinned in `.github/gitleaks/Dockerfile`.
 
@@ -30,11 +30,12 @@ bun run lint:pkg            # sort-package-json: canonical key order
 bun run format:check        # prettier: Markdown and YAML layout
 bun run lint:md             # markdownlint: structure, links, heading levels
 bun run lint:mechanics      # ltex: grammar and spelling, every document
-bun run lint:prose          # vale: house style
+bun run lint:prose          # vale: house style, run from the image built here
 gitleaks git --redact --no-banner  # secrets, across the whole history
 
 docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552 hadolint --config /.hadolint.yaml - < Dockerfile
-docker build .
+docker build -t vale:ci . && ./tests/smoke-test.sh vale:ci
+./scripts/test-bump-styles.sh      # the weekly style bump, with no network
 ```
 
 To run it by hand: `bun run audit` lists every known vulnerability in the
@@ -71,21 +72,20 @@ if there is one copy of each:
 The first `bun run lint:mechanics` downloads ltex-ls-plus, which is about
 300 MB because it ships its own JVM. It caches outside the repository under
 `$XDG_CACHE_HOME`, so that is once per machine and a few seconds thereafter.
-Vale fetches its style packages into `styles/` on first run, and again
-whenever the pins in `.vale.ini` change. The ltex-ls-plus cache sits outside
-the repository; the fetched styles and the stamp recording them are gitignored.
+Vale needs no download of its own: the prose script builds this repository's
+image and lints with it, offline.
 
-CI adds one check the hooks cannot: it runs the built image and asserts it
-doesn't run as root and carries what it exists to carry. If Alpine renames or
-drops a package, `apk add` still succeeds for the rest and the build stays
-green, so the failure would otherwise turn up in whoever pulls the image.
+The smoke test runs the built image offline over a repository written the way a
+consumer writes one: the baked styles fire, the repository's own style and
+vocabulary apply, and `git`, `bash` and `node` run. It's in the pre-push hook,
+CI and the release job, where a red run publishes nothing.
 
 The same build and smoke test also run every Monday (`scheduled-build.yml`), on
 the default branch, with no push needed. Alpine package versions are unpinned,
 so the package index can change under an unchanged base digest; a red scheduled
 run is that showing up. GitHub emails whoever last edited the schedule, and the
 run is on the Actions tab. The step lives in `.github/actions/build-and-smoke/`
-so this and the pull request build can't drift.
+so the three builds can't drift.
 
 GitHub disables a scheduled workflow in a public repo after 60 days without
 repository activity. A push, or enabling it again on the Actions tab, starts it
@@ -116,7 +116,7 @@ config, `package.json` (dev tooling only) and `bun.lock` are not. So:
   a squash merge lands the title and not the commits. Its cases are in
   `.ci/test-check-release-type`.
 - release-please's `exclude-paths` backs it up for `.github/`, `.claude/`,
-  `.ci/`, `openspec/`, `scripts/` and `styles/`. It takes directory prefixes
+  `.ci/`, `openspec/`, `scripts/`, `styles/` and `tests/`. It takes directory prefixes
   only: a glob or a root file such as `README.md` never matches, checked
   against release-please 17.11.2's source. A commit that mixes an excluded
   directory with any other file still releases. So the commit type has to
@@ -139,9 +139,12 @@ them:
   keeps one build per branch and prunes the rest — so there is no version list
   to read and no archive to pin against. Read that file in full before adding
   a package.
-- **The base image digest is pinned**, and that is the part that is genuinely
-  reproducible. It moves only when someone bumps it by hand and opens a pull
-  request.
+- **The base image is pinned by tag and digest**, and that is the part that is
+  genuinely reproducible. Dependabot moves it.
+- **Each style package is pinned by version and SHA-256**, in the `ARG` lines.
+  `scripts/bump-styles.sh` moves both together, weekly through
+  `check-upstream.yml`. Change a version by hand and the build fails until its
+  checksum matches.
 
 Adding a package makes the image bigger for everyone pulling it, so it wants an
 argument in the commit message, not just a line in the `RUN`.
@@ -195,8 +198,8 @@ them accordingly.
 
 You do not. release-please keeps a release pull request open against `main`
 carrying the next version and the changelog entry; merging it tags the release,
-and the same run builds the image, pushes it to `ghcr.io` and attests its
-provenance.
+and the same run builds the image, runs the smoke test, pushes that image to
+`ghcr.io` and attests its provenance.
 
 It is one workflow rather than two because a tag pushed with `GITHUB_TOKEN`
 starts no further workflow run — a separate on-tag workflow would silently never

@@ -13,7 +13,7 @@
 # product name and two rewordings, each a full pipeline to find out.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 # Pinned, and the same version the workflow installs. When these two disagree
 # the hook passes and the pipeline fails, which is the failure this whole

@@ -12,18 +12,17 @@
 # it only runs in CI — which is the misunderstanding this file exists to end.
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
-./scripts/check-vale-pins.sh || exit 1
-
-# Vale reports nothing and exits 0 without its styles, which reads exactly like
-# a pass.
-./scripts/sync-vale-styles.sh || exit 1
+# Vale and its styles come from this repository's own image, built from the
+# checkout: the linter is the thing being shipped. A warm build takes a second.
+image=vale:lint
+docker build --quiet --tag "$image" . >/dev/null || exit 1
 
 # The prose this repository wrote. A bare `vale .` also reads the Contributor
-# Covenant, the generated changelog, the README of every downloaded style
-# package, and OpenSpec's own generated and template-format files, and holds
-# all of them to house rules they were never written to.
+# Covenant, the generated changelog and OpenSpec's own generated and
+# template-format files, and holds all of them to house rules they were never
+# written to.
 files=$(git ls-files '*.md' |
   grep -v '^CODE_OF_CONDUCT.md$' |
   grep -v '^CHANGELOG.md$' |
@@ -32,6 +31,11 @@ files=$(git ls-files '*.md' |
 
 echo "Checking:"
 echo "$files"
+
+vale() {
+  docker run --rm --network=none --user "$(id -u):$(id -g)" \
+    --volume "$PWD:/work:ro" --workdir /work "$image" "$@"
+}
 
 # VALE_REPORT is where CI wants a copy for the job summary. Locally there is
 # nowhere to put one, and the terminal already has it.

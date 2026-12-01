@@ -1,110 +1,128 @@
-# scaffold-docker-image
+# vale
 
-[![CI](https://github.com/alrayyes/scaffold-docker-image/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alrayyes/scaffold-docker-image/actions/workflows/ci.yml)
+[![CI](https://github.com/alrayyes/vale/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alrayyes/vale/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
 
-A template for a Docker image published to `ghcr.io`. Click "Use this template",
-or clone it, and replace the Dockerfile with the image you mean to ship.
+[Vale](https://vale.sh), the prose linter, in a container image that already
+holds the [Google](https://github.com/vale-cli/Google) and
+[proselint](https://github.com/vale-cli/proselint) styles. A repository that
+lints with it never runs `vale sync`, so a failed style download can't turn its
+pipeline red.
 
-## What you get
+## Image
 
-- An Alpine `Dockerfile` on a digest-pinned base, running as a non-root user.
-- hadolint and a plain `docker build` in the hooks and in CI, plus a smoke test
-  that runs the built image. A weekly scheduled build repeats both, so a base
-  image or package index change that breaks the build shows up within a week.
-- release-please cutting the version from Conventional Commits, then building
-  the image, pushing it to `ghcr.io` and attesting its provenance.
-- Dependabot for the base image, the dev tooling and the workflows, with
-  auto-merge for its pull requests.
-- Prose and style linting (Prettier, markdownlint, LTeX, Vale), commitlint
-  and a dependency-advisory scan.
-- OpenSpec, issue and pull request templates, `SECURITY.md` and
-  `CONTRIBUTING.md`.
-
-## Requirements
-
-[bun](https://bun.sh) (the version in `.bun-version`) for the tooling, and
-Docker to build the image and run hadolint. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Using it
-
-1. Create the repository from this template.
-2. Search for `scaffold-docker-image` and replace it with the new name: in
-   `package.json`, `bun.lock`, the badges here, `SECURITY.md`,
-   `CODE_OF_CONDUCT.md` and the build action in
-   `.github/actions/build-and-smoke/`.
-3. Replace the `Dockerfile`, then the smoke test in
-   `.github/actions/build-and-smoke/action.yml` and this README.
-4. Push a `0.1.0` tag on the first commit `main` can reach. Without a baseline
-   tag, release-please's first release is `1.0.0` whatever the commits say.
-5. Add the `RELEASE_TOKEN` secret, turn on branch protection, allow
-   auto-merge, allow squash merging only, and mark the package public once it
-   exists.
-
-## Running the image
-
-This repo ships an image and owns no run command, so whoever runs it sets these:
-
-```sh
-docker run --rm \
-  --cap-drop=ALL \
-  --security-opt=no-new-privileges \
-  --read-only \
-  --memory=256m --cpus=1 \
-  ghcr.io/alrayyes/scaffold-docker-image:latest
+```text
+ghcr.io/alrayyes/vale:<release>
+ghcr.io/alrayyes/vale:latest
 ```
 
-Add `--cap-add` for a capability the image genuinely needs, and a `--tmpfs`
-mount for any path it must write. Raise the limits to fit.
+It builds on the official `jdkato/vale` image and adds:
+
+- the Google and proselint styles, in `/usr/share/vale/styles`, which
+  `VALE_STYLES_PATH` names;
+- `git`, `bash` and `node`, so it works as a CI job's container.
+
+The [Dockerfile](Dockerfile) pins every version. The image is `linux/amd64`
+only. Its tags are this repository's release numbers, not Vale's.
+
+## Moving a repository over
+
+1. Delete the `Packages` line from `.vale.ini`.
+2. Delete the `vale sync` step, any retry around it and the ignore entries for
+   `styles/Google/` and `styles/proselint/`.
+3. Keep `StylesPath` if the repository commits styles or vocabularies under it:
+   they load alongside the baked ones. If it commits nothing there, delete the
+   line too, because Vale stops with `E201` on a directory that doesn't exist.
+
+```ini
+StylesPath = styles
+MinAlertLevel = warning
+Vocab = House
+
+[*.md]
+BasedOnStyles = Vale, Google, proselint
+Vale.Terms = YES
+```
+
+Rules still turn off in `.vale.ini`, as in `Google.We = NO`. A copy of
+`styles/Google/` left over from an old `vale sync` doesn't replace the baked
+rules. Put rules of your own in a style folder of their own.
+
+## In CI
+
+Pin the tag and the digest.
+
+```yaml
+jobs:
+  vale:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/alrayyes/vale:<release>@sha256:<digest>
+      options: --entrypoint ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: vale README.md CONTRIBUTING.md
+```
+
+The container runs as root, which `actions/checkout` needs. If a later step runs
+`git` itself, mark the checkout as safe first:
+`git config --global --add safe.directory "$GITHUB_WORKSPACE"`.
+
+Dependabot doesn't read a workflow's `container:` image. Renovate does.
+
+## In a git hook
+
+Run the same image through Docker, so the hook and CI can't drift. With
+[lefthook](https://lefthook.dev):
+
+```yaml
+pre-commit:
+  jobs:
+    - name: vale
+      glob: "*.md"
+      run: >-
+        docker run --rm --network=none --read-only --cap-drop=ALL
+        --security-opt=no-new-privileges --user "$(id -u):$(id -g)"
+        --volume "$PWD:/work:ro" --workdir /work
+        ghcr.io/alrayyes/vale:<release>@sha256:<digest> {staged_files}
+```
+
+The entrypoint is `vale`, so everything after the image name goes to it. The run
+needs no network and writes nothing. Add `--memory` and `--cpus` if the machine
+needs the limits.
 
 ## Releasing
 
 Nobody picks a version. release-please reads the Conventional Commits that land
-on `main` and keeps a release pull request open carrying the next version and
-the changelog entry. Merging it tags the release, and the same run builds the
-image, pushes it and attests it. Tags are bare semver, `0.2.0` and not `v0.2.0`.
+on `main` and keeps a release pull request open, which merges itself once its
+checks pass. The same run then builds the image, runs
+[the smoke test](tests/smoke-test.sh) and pushes that exact image. A red smoke
+test publishes nothing.
 
 Only a change to what the image ships releases: a `feat:`, `fix:` or `perf:`
-commit has to touch the `Dockerfile` or another logic path, and a check on the
-commit and the pull request title fails otherwise. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
-A base image bump raises `fix(deps):` on purpose. A patched Alpine has to cut a
-release, or the fix never becomes an image anyone pulls.
+commit has to change the `Dockerfile` or `.dockerignore`.
 
 Verify where an image came from:
 
 ```sh
-gh attestation verify oci://ghcr.io/alrayyes/scaffold-docker-image:latest --repo alrayyes/scaffold-docker-image
+gh attestation verify oci://ghcr.io/alrayyes/vale:latest --repo alrayyes/vale
 ```
+
+## Keeping it current
+
+Dependabot moves the base image. It can't see the style packages, so
+`.github/workflows/check-upstream.yml` runs weekly, moves each version with its
+checksum and opens a pull request that merges once the checks pass. Both
+workflows, and the release, use the `RELEASE_TOKEN` secret, which needs write
+access to contents and pull requests.
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports go through
 [SECURITY.md](SECURITY.md), not the issue tracker.
 
-## Actions event policy
-
-The workflows here use `pull_request_target`. GitHub's default Actions policy
-blocks that event on public repositories, and enforcement starts on 2026-12-02
-for repositories relying on the default. A public repository made from this
-template needs its own policy allowing the events its workflows use, or those
-workflows end in `startup_failure`:
-
-```sh
-gh api -X POST repos/<owner>/<repo>/actions/policies --input - <<'JSON'
-{"name":"allow-pull_request_target","enforcement":"active",
- "rules":[{"type":"restrict_action_events",
-           "parameters":{"allowed_events":["pull_request_target","pull_request","push","schedule","workflow_dispatch"]}}]}
-JSON
-```
-
-`allowed_events` is an allow-list, so any event left out stops firing. Trim or
-extend the example to match the `on:` of the repository's own workflows. Changing
-an existing policy through the API (`PUT`) returned 404 for the owner's token, so
-edit it in the UI under Settings > Actions > Policies. See the
-[GitHub docs](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
-
 ## Licence
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later for this repository. See [LICENSE](LICENSE). Vale and the
+style packages in the image keep their own licences. Each package's is beside
+its rules.
