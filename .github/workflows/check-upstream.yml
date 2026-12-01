@@ -1,0 +1,63 @@
+# Dependabot's Docker updater reads FROM and nothing else, so it can't see a new
+# release of the Google or proselint style packages. This is the substitute: a
+# weekly run that moves each pin and its checksum, and opens a pull request that
+# merges once the build and smoke test pass.
+name: check-upstream
+
+on:
+  schedule:
+    # Mondays 06:13 UTC. Off the hour so it avoids GitHub's busiest minute.
+    - cron: "13 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-upstream
+  cancel-in-progress: false
+
+jobs:
+  styles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # RELEASE_TOKEN, not GITHUB_TOKEN: `git push` below uses the credential
+      # checkout persists, whatever GH_TOKEN a step sets. The default one can't
+      # write here, and a branch it pushed would start no checks.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - name: Move the style pins
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report=$(./scripts/bump-styles.sh)
+          {
+            echo 'report<<END'
+            echo "$report"
+            echo END
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request and arm auto-merge
+        if: steps.bump.outputs.report != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          REPORT: ${{ steps.bump.outputs.report }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          branch=fix/update-vale-styles
+          title="fix(deps): update the vale style packages"
+          git checkout -b "$branch"
+          git commit -am "$title"
+          git push origin "$branch" --force
+          # One branch, so a later release updates the open pull request.
+          url=$(gh pr list --head "$branch" --json url -q '.[0].url')
+          if [ -z "$url" ]; then
+            body=$(printf 'New upstream releases (package, old, new):\n\n%s\n' "$REPORT")
+            url=$(gh pr create --title "$title" --label dependencies --body "$body")
+          fi
+          gh pr merge --auto --squash "$url"

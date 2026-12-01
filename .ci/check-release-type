@@ -5,11 +5,10 @@ set -eu
 # commit's changed paths as arguments. Fails a feat:, fix: or perf: commit that
 # touches no logic path, because release-please decides a release from the commit
 # type and only its exclude-paths can look at files, and that takes directory
-# prefixes, not root files. rules/releases.md ("Release only when logic code
-# changes") has the reasoning.
+# prefixes, not root files.
 #
 # Logic code is whatever ships in the image: the Dockerfile and .dockerignore.
-# REPLACE: add every file or directory a COPY in the Dockerfile pulls in. The
+# Add every file or directory a COPY in the Dockerfile ever pulls in. The
 # dev tooling in package.json and bun.lock never reaches the image, so it is not
 # logic: use chore(deps): for it, and fix(deps): for a base image bump.
 #

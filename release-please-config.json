@@ -12,7 +12,8 @@
 				".ci",
 				"openspec",
 				"scripts",
-				"styles"
+				"styles",
+				"tests"
 			]
 		}
 	}

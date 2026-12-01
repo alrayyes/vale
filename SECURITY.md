@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report it privately, through
-[GitHub's private vulnerability reporting](https://github.com/alrayyes/scaffold-docker-image/security/advisories/new)
+[GitHub's private vulnerability reporting](https://github.com/alrayyes/vale/security/advisories/new)
 — the Security tab of this repository, "Report a vulnerability". That opens a
 draft advisory only you and the maintainers can see.
 
@@ -28,9 +28,10 @@ something moves it.
 
 Worth knowing before you go looking, because these are deliberate:
 
-- **It runs as UID 1000, not root.** A process that starts non-root begins with
-  zero Linux capabilities, so privilege escalation inside the container needs a
-  kernel bug even before anything drops capabilities at runtime.
+- **It runs as root, like the `jdkato/vale` image it builds on.** A CI job using
+  it as a container needs that for `actions/checkout`. A local run can pass
+  `--user`, `--cap-drop=ALL`, `--read-only` and `--network=none`, as the
+  [README](README.md#in-a-git-hook) does.
 - **Alpine package versions are not pinned.** The base image digest is, and it
   is what a rebuild reproduces; the packages come from the Alpine branch that
   base was built on. The reasoning is in `.hadolint.yaml`. The practical effect
@@ -42,7 +43,7 @@ Worth knowing before you go looking, because these are deliberate:
 Every release is attested:
 
 ```sh
-gh attestation verify oci://ghcr.io/alrayyes/scaffold-docker-image:latest --repo alrayyes/scaffold-docker-image
+gh attestation verify oci://ghcr.io/alrayyes/vale:latest --repo alrayyes/vale
 ```
 
 That tells you which commit and which workflow run built the digest. An image

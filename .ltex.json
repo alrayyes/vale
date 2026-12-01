@@ -9,6 +9,8 @@
 			"bun",
 			"changelog",
 			"commitlint",
+			"entrypoint",
+			"proselint",
 			"ghcr",
 			"gitignored",
 			"gitleaks",

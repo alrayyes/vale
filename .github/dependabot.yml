@@ -69,7 +69,7 @@ updates:
       include: scope
     # A group, even of one, keeps a bump on Dependabot's lowercase group-title
     # template instead of the sentence-case single-update one, which fails
-    # commitlint's subject-case rule (rules/release-bots.md).
+    # commitlint's subject-case rule.
     groups:
       gitleaks:
         patterns: ["*"]

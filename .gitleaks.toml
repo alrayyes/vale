@@ -4,7 +4,7 @@
 # than replacing it, so new upstream rules arrive with the version bump instead
 # of having to be copied in by hand.
 #
-# Nothing is allowlisted yet. A repo generated from this scaffold that needs an
+# Nothing is allowlisted yet. A change that needs an
 # entry adds it here, with a comment saying why, rather than reaching for an
 # inline ignore comment.
 

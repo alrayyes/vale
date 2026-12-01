@@ -1,12 +1,12 @@
 {
-	"name": "scaffold-docker-image",
-	"version": "0.1.2",
+	"name": "vale",
+	"version": "0.1.0",
 	"private": true,
-	"description": "Template for a Docker image published to ghcr.io",
+	"description": "Vale prose linter image with the Google and proselint styles baked in",
 	"bugs": {
-		"url": "https://github.com/alrayyes/scaffold-docker-image/issues"
+		"url": "https://github.com/alrayyes/vale/issues"
 	},
-	"repository": "https://github.com/alrayyes/scaffold-docker-image",
+	"repository": "https://github.com/alrayyes/vale",
 	"license": "GPL-3.0-or-later",
 	"author": "Ryan Kes <511318+alrayyes@users.noreply.github.com>",
 	"scripts": {

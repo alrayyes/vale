@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "scaffold-docker-image",
+      "name": "vale",
       "devDependencies": {
         "@biomejs/biome": "2.6.9",
         "@commitlint/cli": "21.2.4",

@@ -1,4 +1,4 @@
-# The scan half of rules/dependencies.md: audit main and keep one open "Dependency advisories"
+# Audits main and keeps one open "Dependency advisories"
 # issue that lists what's there. Daily for advisories published against pins that haven't
 # moved, on a lockfile push so a merged fix closes the ticket at once, and by hand. An audit
 # that errors (registry down) fails the job and leaves the ticket alone.
