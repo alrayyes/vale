@@ -24,6 +24,8 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: dependabot-auto-merge-test
+      run: ./.ci/test-dependabot-auto-merge && shellcheck .ci/test-dependabot-auto-merge
     - run: gitleaks git --redact --no-banner
     - run: bun run lint
     - run: bun run lint:pkg
