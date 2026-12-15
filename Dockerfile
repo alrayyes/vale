@@ -12,10 +12,10 @@ LABEL org.opencontainers.image.source="https://github.com/alrayyes/vale" \
 # takes it from the same tag. .github/workflows/check-upstream.yml moves each version
 # together with its checksum (scripts/bump-styles.sh); the names are what that
 # script looks for.
-ARG GOOGLE_VERSION=v0.7.2
-ARG GOOGLE_SHA256=c1f61ae1c4cee3f2c2ffb2912fbbdff48a02c0e47e114dfd6435b15438171d97
-ARG PROSELINT_VERSION=v0.4.0
-ARG PROSELINT_SHA256=e09f637e4a7beab802c3fb7c9259ec2b2f383fdd4b24b329e3fe50a715a45e67
+ARG GOOGLE_VERSION=v0.8.0
+ARG GOOGLE_SHA256=b30d78b6a574c998dacb96a42c67b7820160ec570d8ea19dc2d322b227ca78f1
+ARG PROSELINT_VERSION=v0.4.2
+ARG PROSELINT_SHA256=1bd1cebca49eb44b3dfcb0745fa3a3d3a8ef62159bd0194dfa55b24b1313f7ce
 
 # Vale reads this directory as well as the StylesPath a repository's .vale.ini
 # names, so a repository keeps its own styles and vocabularies. Not under HOME:
