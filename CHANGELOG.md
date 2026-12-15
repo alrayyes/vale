@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/alrayyes/vale/compare/0.2.1...0.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update the vale style packages ([#14](https://github.com/alrayyes/vale/issues/14)) ([a1a321c](https://github.com/alrayyes/vale/commit/a1a321c95925b0323681af04b25b6a7358654995))
+
 ## [0.2.1](https://github.com/alrayyes/vale/compare/0.2.0...0.2.1) (2026-12-14)
 
 
