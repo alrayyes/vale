@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/alrayyes/vale/compare/0.2.2...0.2.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump jdkato/vale from v3.30.0 to v3.32.0 ([#19](https://github.com/alrayyes/vale/issues/19)) ([b83562d](https://github.com/alrayyes/vale/commit/b83562dcbaa2125c8fc1c0b4cfd0dac521829967))
+
 ## [0.2.2](https://github.com/alrayyes/vale/compare/0.2.1...0.2.2) (2026-12-15)
 
 
