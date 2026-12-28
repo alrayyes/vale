@@ -45,6 +45,7 @@ pre-push:
     # The release-type cases, and shellcheck over the scripts, so a broken
     # pattern fails here instead of letting a docs-only fix: release.
     - run: sh .ci/test-check-release-type && shellcheck .ci/*
+    - run: sh .ci/test-pr-title-group
     # The mechanics hook's own cases, and shellcheck over them.
     - run: ./scripts/test-lint-mechanics.sh && shellcheck scripts/test-lint-mechanics.sh
     - name: bump-styles-test

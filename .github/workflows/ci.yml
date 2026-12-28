@@ -37,6 +37,7 @@ jobs:
       # The release-type check's own cases and the style bump's; shellcheck ships
       # on the runner.
       - run: sh .ci/test-check-release-type && shellcheck .ci/*
+      - run: sh .ci/test-pr-title-group
       - run: ./scripts/test-bump-styles.sh && shellcheck scripts/*.sh tests/*.sh
 
   # Fails only on advisories this change adds to bun.lock over its base. What is
