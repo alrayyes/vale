@@ -1,7 +1,7 @@
 # The official Vale image, with the style packages it would otherwise download on
 # every cold run. Pinned by tag and digest, so a rebuild reproduces what was
 # scanned; Dependabot's Docker updater reads this line and moves both.
-FROM jdkato/vale:v3.32.0@sha256:2a88cb876a0713fbf4be3973285ef213360dbc8d8605414a8c83f06b6ce01d1b
+FROM jdkato/vale:v3.33.1@sha256:730cdabcecbf5f24705abd86daca6044a0a9ad6cdcb70b65351ffd44d9b23c12
 
 LABEL org.opencontainers.image.source="https://github.com/alrayyes/vale" \
       org.opencontainers.image.url="https://github.com/alrayyes/vale" \
