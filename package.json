@@ -1,6 +1,6 @@
 {
 	"name": "vale",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"private": true,
 	"description": "Vale prose linter image with the Google and proselint styles baked in",
 	"bugs": {
