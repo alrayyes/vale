@@ -24,6 +24,8 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: pr-title-config-test
+      run: sh .ci/test-pr-title-config && shellcheck .ci/test-pr-title-config
     - name: dependabot-auto-merge-test
       run: ./.ci/test-dependabot-auto-merge && shellcheck .ci/test-dependabot-auto-merge
     - run: gitleaks git --redact --no-banner

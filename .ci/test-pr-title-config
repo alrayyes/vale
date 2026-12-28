@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+# Runs the pr-title workflow's own commitlint step, so Dependabot's long group
+# titles pass and everyone else keeps the 100 character limit. Needs
+# `bun install`.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+workflow=.github/workflows/pr-title.yml
+long='ci(deps): bump googleapis/release-please-action from 5.0.3 to 5.0.4 in the actions group across 1 directory'
+failed=0
+
+# The step's CONFIG expression, resolved for one author.
+config_for() {
+	line=$(grep -E '^ *CONFIG:' "$workflow" || true)
+	if [ -z "$line" ]; then
+		echo .commitlintrc.json
+	elif [ "$1" = 'dependabot[bot]' ]; then
+		echo "$line" | sed "s/.*&& '\([^']*\)' ||.*/\1/"
+	else
+		echo "$line" | sed "s/.*|| '\([^']*\)' }}.*/\1/"
+	fi
+}
+
+# check <author> <title> <pass|fail>
+check() {
+	got=fail
+	if printf '%s\n' "$2" | bunx commitlint --config "$(config_for "$1")" >/dev/null 2>&1; then
+		got=pass
+	fi
+	if [ "$got" != "$3" ]; then
+		echo "FAIL: $1, expected $3, got $got: $2"
+		failed=1
+	fi
+}
+
+# shellcheck disable=SC2016 # the literal text in the workflow
+grep -qF 'bunx commitlint --config "$CONFIG"' "$workflow" || {
+	echo "FAIL: the workflow doesn't pass CONFIG to commitlint"
+	failed=1
+}
+# shellcheck disable=SC2016 # the literal text in the workflow
+grep -qF "user.login == 'dependabot[bot]' && '.commitlintrc.dependabot.json' || '.commitlintrc.json' }}" "$workflow" || {
+	echo "FAIL: the workflow doesn't pick the config by the Dependabot author"
+	failed=1
+}
+check 'dependabot[bot]' "$long" pass
+check 'somebody' "$long" fail
+check 'dependabot[bot]' 'Bump a thing' fail
+
+exit "$failed"

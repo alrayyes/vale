@@ -119,6 +119,7 @@ jobs:
       # @commitlint/config-conventional as a sibling package.
       - run: bun install --frozen-lockfile
       - run: bunx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+      - run: sh .ci/test-pr-title-config
       # feat:, fix: and perf: are what cut a release, so each must touch a logic
       # path (.ci/check-release-type). Merge commits are skipped.
       - name: release type

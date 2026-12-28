@@ -37,7 +37,10 @@ jobs:
       - name: commitlint the title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | bunx commitlint --verbose
+          # Dependabot writes its own group titles, and nothing in
+          # dependabot.yml shortens them, so only its length limit is off.
+          CONFIG: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '.commitlintrc.dependabot.json' || '.commitlintrc.json' }}
+        run: printf '%s\n' "$PR_TITLE" | bunx commitlint --config "$CONFIG" --verbose
       - name: release type
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

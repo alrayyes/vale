@@ -115,6 +115,10 @@ config, `package.json` (dev tooling only) and `bun.lock` are not. So:
   commit in CI, and on the pull request title in the `pr-title` workflow, since
   a squash merge lands the title and not the commits. Its cases are in
   `.ci/test-check-release-type`.
+- The title also has to fit commitlint's 100 character header. Dependabot's
+  group titles often don't, so `pr-title` reads
+  `.commitlintrc.dependabot.json`, without that limit, for its pull requests
+  only. Commit messages keep it.
 - release-please's `exclude-paths` backs it up for `.github/`, `.claude/`,
   `.ci/`, `openspec/`, `scripts/`, `styles/` and `tests/`. It takes directory prefixes
   only: a glob or a root file such as `README.md` never matches, checked
